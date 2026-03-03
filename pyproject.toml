@@ -14,7 +14,7 @@ dependencies = []
 caenhv_devman_server = 'caenhv_devman_server.server:main'
 
 [tool.setuptools]
-package-dir = {'': 'src'}
+package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ['src']
