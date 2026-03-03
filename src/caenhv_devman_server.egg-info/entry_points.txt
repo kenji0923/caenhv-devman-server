@@ -1,0 +1,2 @@
+[console_scripts]
+caenhv_devman_server = caenhv_devman_server.server:main
