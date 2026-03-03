@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from threading import Event, RLock, Thread
 from typing import Any
 
@@ -32,6 +33,36 @@ def _pick(source: dict[str, str], *keys: str, default: str | None = None) -> str
         if value is not None and str(value).strip() != "":
             return str(value)
     return default
+
+
+def _pick_env(*keys: str, default: str | None = None) -> str | None:
+    for key in keys:
+        candidates = [
+            key,
+            key.upper(),
+            f"DEVMAN_{key.upper()}",
+            f"DEVMAN_HOOK_ARG_{key.upper()}",
+        ]
+        normalized = key.upper().replace("-", "_")
+        candidates.extend(
+            [
+                normalized,
+                f"DEVMAN_{normalized}",
+                f"DEVMAN_HOOK_ARG_{normalized}",
+            ]
+        )
+        for env_key in candidates:
+            value = os.getenv(env_key)
+            if value is not None and str(value).strip() != "":
+                return str(value)
+    return default
+
+
+def _pick_with_env(source: dict[str, str], *keys: str, default: str | None = None) -> str | None:
+    value = _pick(source, *keys)
+    if value is not None and str(value).strip() != "":
+        return value
+    return _pick_env(*keys, default=default)
 
 
 def _resolve_enum(module: Any, type_name: str, raw_value: str):
@@ -203,18 +234,29 @@ def init(backend, hook_args, extra_args, **_kwargs):
     if _ACTIVE_DEVICE is not None:
         return _ACTIVE_DEVICE
 
-    parsed_extra = _parse_extra_args(list(extra_args))
-    opts = {**parsed_extra, **dict(hook_args)}
+    parsed_extra = _parse_extra_args(list(extra_args or []))
+    opts = {**parsed_extra, **dict(hook_args or {})}
 
-    address = _pick(opts, "address", "arg", "device_ip", "crate_ip")
+    address = _pick_with_env(
+        opts,
+        "address",
+        "device_host",
+        "arg",
+        "device_ip",
+        "crate_ip",
+        default=os.getenv("DEVMAN_DEVICE_HOST"),
+    )
     if not address:
         raise ValueError("missing device address; pass --hook-arg address=<ip>")
 
-    system_name = _pick(opts, "system_type", default="SY4527")
-    link_name = _pick(opts, "link_type", default="TCPIP")
-    username = _pick(opts, "username", default="") or ""
-    password = _pick(opts, "password", default="") or ""
-    keepalive_raw = _pick(opts, "keepalive_sec", default="10") or "10"
+    system_name = _pick_with_env(opts, "system_type", default="SY4527")
+    link_name = _pick_with_env(opts, "link_type", default="TCPIP")
+    username = _pick_with_env(opts, "username", default="") or ""
+    password = _pick_with_env(opts, "password", default="") or ""
+    keepalive_raw = (
+        _pick_with_env(opts, "keepalive_sec", "keep_alive_interval", default=os.getenv("DEVMAN_KEEP_ALIVE_INTERVAL"))
+        or "10"
+    )
     try:
         keepalive_sec = float(keepalive_raw)
     except Exception:
