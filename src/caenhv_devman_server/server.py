@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import os
 
-from .runtime import server as runtime_server
+from devman_runtime import server as runtime_server
 
 RuntimeFunctionSpec = runtime_server.RuntimeFunctionSpec
 serve_manager = runtime_server.serve_manager
@@ -181,6 +181,12 @@ def main() -> None:
     parser.add_argument('--singleton-file', default=os.getenv('DEVMAN_SINGLETON_FILE', ''))
     parser.add_argument('--singleton-file-function', default=os.getenv('DEVMAN_SINGLETON_FILE_FUNCTION', 'get_singleton'))
     parser.add_argument('--hook-arg', action='append', default=[], help='key=value pair passed to hooks (repeatable)')
+    parser.add_argument('--periodic-function', default=os.getenv('DEVMAN_PERIODIC_FUNCTION', ''))
+    parser.add_argument('--periodic-file', default=os.getenv('DEVMAN_PERIODIC_FILE', ''))
+    parser.add_argument('--periodic-file-function', default=os.getenv('DEVMAN_PERIODIC_FILE_FUNCTION', 'periodic'))
+    parser.add_argument('--periodic-interval-sec', type=float, default=float(os.getenv('DEVMAN_PERIODIC_INTERVAL_SEC', '0')))
+    parser.add_argument('--trip-watchdog-interval', type=float, default=float(os.getenv('DEVMAN_TRIP_WATCHDOG_INTERVAL', '0')), help='poll interval in seconds for the link-group trip watchdog (0 disables)')
+    parser.add_argument('--client-lease-sec', type=float, default=float(os.getenv('DEVMAN_CLIENT_LEASE_SEC', '90')), help='seconds without any request before a client counts as offline for the link-group janitor (0 = never)')
     args, extra_args = parser.parse_known_args()
     if not args.backend_module:
         parser.error('--backend-module or DEVMAN_BACKEND_MODULE is required')
@@ -190,6 +196,8 @@ def main() -> None:
         parser.error('--deinit-file and --deinit-function are mutually exclusive')
     if args.singleton_file and args.singleton_function:
         parser.error('--singleton-file and --singleton-function are mutually exclusive')
+    if args.periodic_file and args.periodic_function:
+        parser.error('--periodic-file and --periodic-function are mutually exclusive')
     try:
         hook_options = _parse_hook_args(list(args.hook_arg))
     except ValueError as exc:
@@ -208,10 +216,16 @@ def main() -> None:
         deinit_file_function=args.deinit_file_function,
         hook_args=hook_options,
         extra_args=list(extra_args),
+        periodic_function=args.periodic_function or None,
+        periodic_file=args.periodic_file or None,
+        periodic_file_function=args.periodic_file_function,
+        periodic_interval_sec=float(args.periodic_interval_sec),
         singleton_function=args.singleton_function or None,
         singleton_file=args.singleton_file or None,
         singleton_file_function=args.singleton_file_function,
         verbose=bool(args.verbose),
+        trip_watchdog_interval=float(args.trip_watchdog_interval),
+        client_lease_sec=float(args.client_lease_sec),
     )
 
 if __name__ == '__main__':
