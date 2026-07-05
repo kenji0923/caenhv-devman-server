@@ -4,11 +4,11 @@ build-backend = 'setuptools.build_meta'
 
 [project]
 name = 'caenhv-devman-server'
-version = '0.2.3'
+version = '0.2.4'
 description = 'Generated devman package: caenhv_devman_server'
 readme = 'README.md'
 requires-python = '>=3.10'
-dependencies = ['devman-runtime>=0.2.0', 'caen-libs>=3.3.0']
+dependencies = ['devman-runtime>=0.3.0', 'caen-libs>=3.3.0']
 
 [project.scripts]
 caenhv_devman_server = 'caenhv_devman_server.server:main'
