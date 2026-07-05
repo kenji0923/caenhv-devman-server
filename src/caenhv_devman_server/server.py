@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import sys
 
 from devman_runtime import server as runtime_server
 
@@ -164,8 +165,31 @@ def _env_flag(name: str, default: bool = False) -> bool:
         return default
     return str(raw).strip().lower() in ('1', 'true', 'yes', 'on')
 
+def _load_env_file(path: str) -> None:
+    # KEY=VALUE lines; '#' comments; real environment wins over the file.
+    with open(path, 'r', encoding='utf-8') as fh:
+        for raw in fh:
+            line = raw.strip()
+            if not line or line.startswith('#') or '=' not in line:
+                continue
+            key, value = line.split('=', 1)
+            key = key.strip()
+            value = value.strip().strip('"').strip("'")
+            if key:
+                os.environ.setdefault(key, value)
+
 def main() -> None:
+    # The env file must load before argparse defaults read os.environ.
+    argv = list(sys.argv[1:])
+    env_file = os.getenv('DEVMAN_ENV_FILE', '')
+    if '--env-file' in argv:
+        idx = argv.index('--env-file')
+        if idx + 1 < len(argv):
+            env_file = argv[idx + 1]
+    if env_file:
+        _load_env_file(env_file)
     parser = argparse.ArgumentParser(description='Run devman manager server')
+    parser.add_argument('--env-file', default=env_file or None, help='KEY=VALUE file loaded into the environment before other defaults (DEVMAN_ENV_FILE)')
     parser.add_argument('--backend-module', default=os.getenv('DEVMAN_BACKEND_MODULE'), required=False)
     parser.add_argument('--host', default=os.getenv('DEVMAN_HOST', '127.0.0.1'))
     parser.add_argument('--port', type=int, default=int(os.getenv('DEVMAN_PORT', '50250')))
