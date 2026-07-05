@@ -185,8 +185,7 @@ def main() -> None:
     parser.add_argument('--periodic-file', default=os.getenv('DEVMAN_PERIODIC_FILE', ''))
     parser.add_argument('--periodic-file-function', default=os.getenv('DEVMAN_PERIODIC_FILE_FUNCTION', 'periodic'))
     parser.add_argument('--periodic-interval-sec', type=float, default=float(os.getenv('DEVMAN_PERIODIC_INTERVAL_SEC', '0')))
-    parser.add_argument('--trip-watchdog-interval', type=float, default=float(os.getenv('DEVMAN_TRIP_WATCHDOG_INTERVAL', '0')), help='poll interval in seconds for the link-group trip watchdog (0 disables)')
-    parser.add_argument('--client-lease-sec', type=float, default=float(os.getenv('DEVMAN_CLIENT_LEASE_SEC', '90')), help='seconds without any request before a client counts as offline for the link-group janitor (0 = never)')
+    parser.add_argument('--client-lease-sec', type=float, default=float(os.getenv('DEVMAN_CLIENT_LEASE_SEC', '90')), help='seconds without any request before a client counts as offline (0 = never); exposed to hooks via core.is_client_live')
     args, extra_args = parser.parse_known_args()
     if not args.backend_module:
         parser.error('--backend-module or DEVMAN_BACKEND_MODULE is required')
@@ -224,7 +223,6 @@ def main() -> None:
         singleton_file=args.singleton_file or None,
         singleton_file_function=args.singleton_file_function,
         verbose=bool(args.verbose),
-        trip_watchdog_interval=float(args.trip_watchdog_interval),
         client_lease_sec=float(args.client_lease_sec),
     )
 
