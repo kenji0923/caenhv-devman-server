@@ -134,6 +134,21 @@ FUNCTIONS = { 'Device_get_bd_param': { 'dispatch': 'singleton',
                   'param_order': ['values'],
                   'resource_template': None}}
 
+CACHEABLE_FUNCTIONS = [ 'Device_get_bd_param',
+  'Device_get_bd_param_info',
+  'Device_get_bd_param_prop',
+  'Device_get_ch_name',
+  'Device_get_ch_param',
+  'Device_get_ch_param_info',
+  'Device_get_ch_param_prop',
+  'Device_get_crate_map',
+  'Device_get_event_data',
+  'Device_get_events_tcp_ports',
+  'Device_get_exec_comm_list',
+  'Device_get_sys_prop',
+  'Device_get_sys_prop_info',
+  'Device_get_sys_prop_list']
+
 def _runtime_specs() -> dict[str, RuntimeFunctionSpec]:
     return {
         name: RuntimeFunctionSpec(
@@ -210,6 +225,7 @@ def main() -> None:
     parser.add_argument('--periodic-file-function', default=os.getenv('DEVMAN_PERIODIC_FILE_FUNCTION', 'periodic'))
     parser.add_argument('--periodic-interval-sec', type=float, default=float(os.getenv('DEVMAN_PERIODIC_INTERVAL_SEC', '0')))
     parser.add_argument('--client-lease-sec', type=float, default=float(os.getenv('DEVMAN_CLIENT_LEASE_SEC', '90')), help='seconds without any request before a client counts as offline (0 = never); exposed to hooks via core.is_client_live')
+    parser.add_argument('--cache-poll-interval', type=float, default=float(os.getenv('DEVMAN_CACHE_POLL_INTERVAL', '0')), help='seconds between server read-cache refreshes (0 disables; Device_get_* served from cache when enabled)')
     args, extra_args = parser.parse_known_args()
     if not args.backend_module:
         parser.error('--backend-module or DEVMAN_BACKEND_MODULE is required')
@@ -248,6 +264,8 @@ def main() -> None:
         singleton_file_function=args.singleton_file_function,
         verbose=bool(args.verbose),
         client_lease_sec=float(args.client_lease_sec),
+        cacheable_functions=set(CACHEABLE_FUNCTIONS),
+        cache_poll_interval=float(args.cache_poll_interval),
     )
 
 if __name__ == '__main__':
